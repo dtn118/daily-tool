@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>批量加水印 · 不上传服务器</title>
+<style>
+  :root{
+    --bg:#0a0c0f; --panel:#12151a; --panel2:#171b21; --line:#242a33;
+    --text:#e8edf4; --dim:#8b95a5; --accent:#35e0a1; --accent-dim:#1b7a5c;
+    --danger:#ff6b6b; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, #10241d 0%, transparent 60%),
+      radial-gradient(700px 400px at 95% 110%, #161d2b 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.6 "PingFang SC","Hiragino Sans GB","Heiti SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 28px 28px;height:100%;display:flex;flex-direction:column;gap:14px}
+  header{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(150deg,#35e0a1,#12946b);
+    display:grid;place-items:center;box-shadow:0 8px 24px -8px #35e0a1a0}
+  .logo svg{width:20px;height:20px}
+  h1{font-size:20px;font-weight:650;letter-spacing:.3px}
+  .sub{font-size:12.5px;color:var(--dim);margin-top:1px}
+  .pill{margin-left:auto;font-size:12px;color:var(--accent);background:#35e0a114;border:1px solid #35e0a133;
+    padding:6px 12px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .dot{width:6px;height:6px;border-radius:99px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  main{display:grid;grid-template-columns:308px 1fr;gap:18px;flex:1 1 auto;min-height:0}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+  .side{padding:13px 18px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+    font-size:12.5px;color:var(--dim);margin-bottom:5px}
+  .field b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600;font-size:12.5px}
+  .txt{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);
+    padding:7px 11px;font:14px/1.4 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif;outline:none;transition:.15s}
+  .txt:focus{border-color:#35e0a166;box-shadow:0 0 0 3px #35e0a114}
+  .txt::placeholder{color:#5d6675}
+  input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--line);border-radius:9px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:99px;
+    background:var(--accent);border:3px solid #0a0c0f;box-shadow:0 0 0 1px var(--accent);cursor:pointer}
+
+  .sw{display:flex;align-items:center;gap:8px}
+  .sw button{width:23px;height:23px;border-radius:99px;background:var(--c);border:1px solid #2f3742;
+    cursor:pointer;padding:0;transition:.15s}
+  .sw button.on{box-shadow:0 0 0 2px #0a0c0f,0 0 0 3.5px var(--accent)}
+  .sw input[type=color]{margin-left:auto;width:34px;height:23px;padding:0;border:1px solid var(--line);
+    border-radius:6px;background:var(--panel2);cursor:pointer}
+
+  .grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .grid9 button{height:26px;display:flex;padding:5px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:7px;cursor:pointer;color:#4d5563;transition:.14s}
+  .grid9 button i{width:7px;height:7px;border-radius:2px;background:currentColor}
+  .grid9 button:hover{border-color:#3a434f;color:var(--dim)}
+  .grid9 button.on{color:var(--accent);border-color:#35e0a166;background:#35e0a112}
+  .grid9.off{opacity:.32;pointer-events:none}
+
+  .sw-line{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim);cursor:pointer;user-select:none}
+  .sw-line input{display:none}
+  .track{width:38px;height:22px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);
+    position:relative;transition:.18s;flex:0 0 auto}
+  .knob{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:99px;background:#4a5462;transition:.18s}
+  .sw-line input:checked + .track{background:#35e0a126;border-color:#35e0a166}
+  .sw-line input:checked + .track .knob{left:17px;background:var(--accent)}
+
+  .stats{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;text-align:center}
+  .stats .big{font:600 24px/1.2 var(--mono);color:var(--accent);letter-spacing:-.5px}
+  .stats .cap{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .bar{height:3px;border-radius:9px;background:#222932;margin-top:9px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:9px;transition:width .2s}
+
+  .btn{width:100%;padding:11px;border-radius:11px;border:0;font:600 14px/1 "PingFang SC",sans-serif;
+    cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--accent);color:#04150f}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);padding:9px}
+  .btn.ghost:hover{color:var(--text);border-color:#3a434f}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .hint{font-size:10.5px;color:#5d6675;line-height:1.45;margin-top:auto}
+
+  .stage{display:flex;flex-direction:column;min-height:0;gap:12px}
+  .drop{flex:0 0 auto;border:1.5px dashed #2c343f;border-radius:14px;padding:13px 18px;
+    background:#10131899;transition:.2s;cursor:pointer;display:flex;align-items:center;gap:13px}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#35e0a10d}
+  .drop .ic{width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:var(--panel2);
+    display:grid;place-items:center;border:1px solid var(--line)}
+  .drop h2{font-size:14.5px;font-weight:600;letter-spacing:.2px}
+  .drop p{font-size:12px;color:var(--dim);margin-top:1px}
+  .drop .kbd{margin-left:auto;font:11.5px/1 var(--mono);color:var(--dim);border:1px solid var(--line);
+    background:var(--panel2);padding:6px 9px;border-radius:7px;white-space:nowrap}
+
+  .split{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:12px;flex:1 1 auto;min-height:0}
+  .list{overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:4px;min-height:0}
+  .row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px 7px 7px;transition:.14s}
+  .row:hover{border-color:#313a45}
+  .row.sel{border-color:#35e0a166;background:#35e0a10a}
+  .thumb{width:92px;height:62px;border-radius:7px;object-fit:contain;background:
+    linear-gradient(45deg,#151a20 25%,transparent 25%) 0 0/10px 10px,
+    linear-gradient(-45deg,#151a20 25%,transparent 25%) 5px 5px/10px 10px;display:block}
+  .name{font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px;font-family:var(--mono);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st{font-size:11.5px;color:var(--accent);white-space:nowrap;text-align:right;line-height:1.3}
+  .st small{display:block;font:10px/1.3 var(--mono);color:#5d6675;margin-top:3px}
+  .st.wait{color:#5d6675}
+  .st.err{color:var(--danger)}
+  .empty{color:#4d5563;font-size:13px;text-align:center;padding:30px 0}
+
+  .board{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .board .stageimg{flex:1 1 auto;min-height:0;display:grid;place-items:center;padding:12px;position:relative;
+    background:
+      radial-gradient(320px 200px at 50% 45%,#35e0a10a 0%,transparent 70%),
+      linear-gradient(45deg,#101318 25%,transparent 25%) 0 0/16px 16px,
+      linear-gradient(-45deg,#101318 25%,transparent 25%) 8px 8px/16px 16px;}
+  .board img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 18px 40px -18px #000;
+    object-fit:contain;display:block}
+  .board .cap{padding:9px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;
+    font-size:11.5px;color:var(--dim);min-height:36px}
+  .board .cap .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b7c0cd}
+  .board .cap .m{margin-left:auto;font-family:var(--mono);white-space:nowrap}
+  .tag{position:absolute;left:14px;top:14px;font-size:10.5px;color:var(--accent);background:#0a0f14cc;
+    border:1px solid #35e0a133;border-radius:99px;padding:3px 9px;letter-spacing:.5px}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#262d37;border-radius:9px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#04150f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.2" y="4.4" width="17.6" height="15.2" rx="3"/>
+        <path d="M3.2 15.6l4.4-4.4 3.2 3.2 3.1-3.1 6.9 6.9"/><path d="M14.2 9.2h.01"/>
+      </svg>
+    </div>
+    <div>
+      <h1>批量加水印</h1>
+      <div class="sub">图片只在你电脑里处理 · 不上传任何服务器</div>
+    </div>
+    <div class="pill"><span class="dot"></span>离线可用 · 单文件</div>
+  </header>
+
+  <main>
+    <aside class="card side">
+      <div class="field">
+        <label for="wm">水印文字</label>
+        <input class="txt" id="wm" value="每日一器" maxlength="40" placeholder="例如：© 每日一器" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label>颜色 <b id="colCap">#35e0a1</b></label>
+        <div class="sw" id="sw">
+          <button data-c="#ffffff" style="--c:#ffffff" title="白"></button>
+          <button data-c="#000000" style="--c:#000000" title="黑"></button>
+          <button data-c="#35e0a1" class="on" style="--c:#35e0a1" title="主色"></button>
+          <button data-c="#ff6b6b" style="--c:#ff6b6b" title="红"></button>
+          <input type="color" id="color" value="#35e0a1" title="自定义颜色">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>字号 <b id="sizeCap">8%</b></label>
+        <input type="range" id="size" min="1.5" max="12" step="0.1" value="8">
+      </div>
+
+      <div class="field">
+        <label>透明度 <b id="opCap">80%</b></label>
+        <input type="range" id="op" min="5" max="100" step="1" value="80">
+      </div>
+
+      <div class="field">
+        <label>位置</label>
+        <div class="grid9" id="pos"></div>
+      </div>
+
+      <label class="sw-line">
+        <input type="checkbox" id="tile">
+        <span class="track"><span class="knob"></span></span>
+        平铺满图（裁哪都还在）
+      </label>
+
+      <div class="field">
+        <label>最大边长 <b id="edgeCap">2048px</b></label>
+        <input type="range" id="edge" min="640" max="4096" step="64" value="2048">
+      </div>
+
+      <div class="stats">
+        <div class="big" id="cnt">0</div>
+        <div class="cap" id="cap">等待选择图片</div>
+        <div class="bar"><i id="bar"></i></div>
+      </div>
+
+      <button class="btn primary" id="export" disabled>全部导出（.zip）</button>
+      <button class="btn ghost" id="clear" disabled>清空列表</button>
+      <div class="hint">字号按图片短边百分比算，混着不同尺寸也不跑偏 · PNG 保留透明</div>
+    </aside>
+
+    <section class="stage">
+      <div class="drop" id="drop">
+        <div class="ic">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b95a5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-6 6"/>
+          </svg>
+        </div>
+        <div>
+          <h2>把图片拖进来，或点击选择</h2>
+          <p>支持 JPG / PNG / WebP · 可一次拖入上百张</p>
+        </div>
+        <span class="kbd">一次拖一整批</span>
+      </div>
+
+      <div class="split">
+        <div class="list" id="list"><div class="empty">还没有图片</div></div>
+        <div class="card board">
+          <div class="stageimg">
+            <img id="big" alt="水印预览">
+            <span class="tag" id="bigTag">实时预览</span>
+          </div>
+          <div class="cap">
+            <span class="t" id="bigName">—</span>
+            <span class="m" id="bigMeta"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<input type="file" id="file" multiple accept="image/*" hidden>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const fmt = (n) => n < 1024 ? n + ' B'
+    : n < 1048576 ? (n / 1024).toFixed(1) + ' KB'
+    : (n / 1048576).toFixed(2) + ' MB';
+  const FONT = '"PingFang SC","Hiragino Sans GB","Heiti SC",system-ui,sans-serif';
+  const POS = ['左上', '上中', '右上', '左中', '正中', '右中', '左下', '下中', '右下'];
+  const PREVIEW = 820;   // 预览缩略图的最大边长（原图按需再解码，别把内存吃穿）
+
+  const S = {
+    text: '每日一器', size: .08, color: '#35e0a1', opacity: .8, pos: 8, tile: false,
+    edge: 2048, items: [], sel: null, busy: false, lastZip: null,
+  };
+
+  /* ---------------- 尺寸 ---------------- */
+  const outDims = (ow, oh) => {
+    const k = Math.min(1, S.edge / Math.max(ow, oh));
+    return { w: Math.max(1, Math.round(ow * k)), h: Math.max(1, Math.round(oh * k)) };
+  };
+
+  /* ---------------- 水印 ---------------- */
+  // 字号/边距都按「当前这块画布的短边」算：预览画布 820px 也好、导出画布 3000px 也好，
+  // 同一个比例画出来长得一模一样（不需要任何「按原图坐标 → 缩放」的换算）
+  function stamp(ctx, w, h) {
+    const text = S.text.trim();
+    if (!text) return;
+    const short = Math.min(w, h);
+    const fs = Math.max(6, short * S.size);
+    const pad = short * .045;
+    ctx.save();
+    ctx.font = `700 ${fs.toFixed(2)}px ${FONT}`;
+    const m = ctx.measureText(text);
+    const tw = m.width;
+    const asc = m.actualBoundingBoxAscent || fs * .82;
+    const desc = m.actualBoundingBoxDescent || fs * .22;
+    const th = asc + desc;
+
+    ctx.fillStyle = S.color;
+    ctx.globalAlpha = S.opacity;
+    ctx.shadowColor = 'rgba(0,0,0,.42)';
+    ctx.shadowBlur = fs * .2;
+    ctx.shadowOffsetY = fs * .03;
+    ctx.textBaseline = 'alphabetic';
+
+    if (S.tile) {
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-Math.PI / 9);
+      const sx = tw + fs * 2.8, sy = th + fs * 3.6;
+      const R = Math.hypot(w, h) / 2 + sx;
+      let row = 0;
+      for (let y = -R; y <= R; y += sy, row++) {
+        for (let x = -R + (row % 2 ? sx / 2 : 0); x <= R; x += sx) ctx.fillText(text, x, y);
+      }
+    } else {
+      const gx = S.pos % 3, gy = (S.pos / 3) | 0;
+      const x = gx === 0 ? pad : gx === 1 ? (w - tw) / 2 : w - pad - tw;
+      const top = gy === 0 ? pad : gy === 1 ? (h - th) / 2 : h - pad - th;
+      ctx.fillText(text, x, top + asc);
+    }
+    ctx.restore();
+  }
+
+  // 从缓存的小图出一张「已加水印」预览，返回 dataURL
+  function paint(it, maxEdge = PREVIEW) {
+    const b = it.bmp;
+    const k = Math.min(1, maxEdge / Math.max(b.width, b.height));
+    const w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(b, 0, 0, w, h);
+    stamp(ctx, w, h);
+    return cv.toDataURL('image/jpeg', .8);
+  }
+
+  /* ---------------- 入队 + 3 路并发预解码 ---------------- */
+  async function addFiles(fileList) {
+    const imgs = [...fileList].filter((f) => f.type.startsWith('image/'));
+    if (!imgs.length) return;
+    for (const f of imgs) {
+      S.items.push({
+        id: Math.random().toString(36).slice(2), file: f, name: f.name, size: f.size,
+        status: 'wait', url: '',
+      });
+    }
+    if (!S.sel) S.sel = S.items[0].id;
+    S.lastZip = null;
+    render();
+    await preprocess();
+  }
+
+  // 3 路 worker 从同一条队列里领活：一次解码 3 张，解完立刻把原图放掉，内存不会随张数线性涨
+  let pumping = false;
+  async function preprocess() {
+    if (pumping) return;
+    pumping = true;
+    const take = () => {
+      const it = S.items.find((i) => i.status === 'wait');
+      if (it) it.status = 'reading';
+      return it;
+    };
+    const worker = async () => {
+      let it;
+      while ((it = take())) {
+        try {
+          const full = await createImageBitmap(it.file, { imageOrientation: 'from-image' });
+          it.ow = full.width; it.oh = full.height;
+          // 张数很多时把预览缓存再缩小一档：100 张也不至于吃掉几百 MB
+          const cap = S.items.length > 50 ? 520 : PREVIEW;
+          const s = Math.min(1, cap / Math.max(full.width, full.height));
+          it.bmp = await createImageBitmap(full, {
+            resizeWidth: Math.max(1, Math.round(full.width * s)),
+            resizeHeight: Math.max(1, Math.round(full.height * s)),
+            resizeQuality: 'high',
+          });
+          full.close();                        // 原图立刻释放，导出时再解码
+          Object.assign(it, outDims(it.ow, it.oh), { status: 'ready' });
+          it.url = paint(it);
+        } catch (e) {
+          it.status = 'error';
+        }
+        render();
+      }
+    };
+    try {
+      await Promise.all([worker(), worker(), worker()]);
+    } finally {
+      pumping = false;
+      if (S.items.some((i) => i.status === 'wait')) preprocess();   // 收尾时冒出来的新图，接着处理
+    }
+  }
+
+  /* ---------------- 参数变化：先刷大图，再分批刷缩略图 ---------------- */
+  let timer = 0, gen = 0;
+  function refresh() {
+    const it = S.items.find((i) => i.id === S.sel);
+    if (it && it.status === 'ready') {
+      it.url = paint(it);
+      const img = $(`.row[data-id="${it.id}"] img`);
+      if (img) img.src = it.url;
+      board();
+    }
+    clearTimeout(timer);
+    timer = setTimeout(repaintAll, 140);
+  }
+
+  async function repaintAll() {
+    const g = ++gen;
+    const list = [...S.items].sort((a, b) => (a.id === S.sel ? -1 : b.id === S.sel ? 1 : 0));
+    for (let i = 0; i < list.length; i++) {
+      if (g !== gen) return;                 // 又有新参数了，让新的那轮接管
+      const it = list[i];
+      if (it.status !== 'ready') continue;
+      it.url = paint(it);
+      const img = $(`.row[data-id="${it.id}"] img`);
+      if (img) img.src = it.url;
+      if (i % 3 === 2) await new Promise((r) => setTimeout(r, 0));   // 让出主线程，别卡输入
+    }
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function render() {
+    const list = $('#list');
+    if (!S.items.length) {
+      list.innerHTML = '<div class="empty">还没有图片</div>';
+    } else {
+      list.innerHTML = S.items.map((i) => `<div class="row${i.id === S.sel ? ' sel' : ''}" data-id="${i.id}" data-done="${i.status === 'ready' ? 1 : 0}">
+        ${i.url ? `<img class="thumb" src="${i.url}" alt="">` : '<div class="thumb"></div>'}
+        <div style="min-width:0">
+          <div class="name">${esc(i.name)}</div>
+          <div class="meta">${i.status === 'ready'
+            ? `${i.ow}×${i.oh} → ${i.w}×${i.h}`
+            : i.status === 'error' ? '解码失败（格式不支持）' : '读取中…'}</div>
+        </div>
+        <div class="st ${i.status === 'ready' ? '' : i.status === 'error' ? 'err' : 'wait'}">${
+          i.status === 'ready' ? '已加水印' : i.status === 'error' ? '失败' : '…'}${
+          i.status === 'ready' ? `<small>${fmt(i.size)}</small>` : ''}</div>
+      </div>`).join('');
+    }
+    board();
+    stats();
+  }
+
+  function board() {
+    const it = S.items.find((i) => i.id === S.sel) || S.items[0];
+    const big = $('#big');
+    if (it && it.url) { big.src = it.url; big.style.visibility = 'visible'; }
+    else { big.removeAttribute('src'); big.style.visibility = 'hidden'; }
+    $('#bigName').textContent = it ? it.name : '—';
+    $('#bigMeta').textContent = it && it.status === 'ready' ? `${it.w}×${it.h} · 输出` : '';
+    $('#bigTag').textContent = it ? (S.tile ? '平铺预览' : '实时预览') : '实时预览';
+    sizeLabel();
+  }
+
+  function stats() {
+    const ready = S.items.filter((i) => i.status === 'ready');
+    const bytes = S.items.reduce((s, i) => s + i.size, 0);
+    $('#cnt').textContent = S.items.length;
+    $('#cap').textContent = !S.items.length ? '等待选择图片'
+      : S.lastZip ? `已导出 ${S.lastZip.n} 张 · zip ${fmt(S.lastZip.bytes)}`
+      : `${ready.length} 张已加水印 · 原图共 ${fmt(bytes)}`;
+    $('#export').disabled = S.busy || !ready.length;
+    $('#clear').disabled = S.busy || !S.items.length;
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ---------------- ZIP（store 模式，不引库） ---------------- */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  const crc32 = (buf) => {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  };
+
+  function makeZip(files) {
+    const enc = new TextEncoder();
+    const d = new Date();
+    const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameBuf = enc.encode(f.name);
+      const crc = crc32(f.buf);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true); local.setUint16(8, 0, true);
+      local.setUint16(10, dosTime, true); local.setUint16(12, dosDate, true);
+      local.setUint32(14, crc, true); local.setUint32(18, f.buf.length, true);
+      local.setUint32(22, f.buf.length, true); local.setUint16(26, nameBuf.length, true);
+      local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), nameBuf, f.buf);
+
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0x0800, true); cd.setUint16(10, 0, true);
+      cd.setUint16(12, dosTime, true); cd.setUint16(14, dosDate, true);
+      cd.setUint32(16, crc, true); cd.setUint32(20, f.buf.length, true);
+      cd.setUint32(24, f.buf.length, true); cd.setUint16(28, nameBuf.length, true);
+      cd.setUint32(42, offset, true);
+      central.push(new Uint8Array(cd.buffer), nameBuf);
+      offset += 30 + nameBuf.length + f.buf.length;
+    }
+    const cdSize = central.reduce((s, b) => s + b.length, 0);
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true);
+    eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: 'application/zip' });
+  }
+
+  /* ---------------- 导出：整图重解码，3 路并发 ---------------- */
+  async function renderFull(item, used) {
+    const bmp = await createImageBitmap(item.file, { imageOrientation: 'from-image' });
+    try {
+      const { w, h } = outDims(bmp.width, bmp.height);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      const png = /png/i.test(item.file.type || '') || /\.png$/i.test(item.name);
+      if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, w, h);
+      stamp(ctx, w, h);
+      const type = png ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise((r) => cv.toBlob(r, type, png ? undefined : .92));
+      const base = item.name.replace(/\.[^.]+$/, '');
+      let name = `${base}_wm.${png ? 'png' : 'jpg'}`;
+      for (let i = 2; used.has(name); i++) name = `${base}_wm${i}.${png ? 'png' : 'jpg'}`;
+      used.add(name);
+      return { name, buf: new Uint8Array(await blob.arrayBuffer()), bytes: blob.size, w, h };
+    } finally {
+      bmp.close();
+    }
+  }
+
+  function progress(done, total) {
+    $('#export').textContent = done < total ? `正在加水印 ${done}/${total}…` : '全部导出（.zip）';
+    $('#bar').style.width = (done / total * 100) + '%';
+  }
+
+  async function exportAll() {
+    const items = S.items.filter((i) => i.status === 'ready');
+    if (!items.length || S.busy) return;
+    S.busy = true;
+    stats();
+    progress(0, items.length);
+    const out = new Array(items.length);
+    const used = new Set();
+    let idx = 0, done = 0;
+    const worker = async () => {
+      while (idx < items.length) {
+        const i = idx++;
+        try { out[i] = await renderFull(items[i], used); } catch (e) { out[i] = null; }
+        progress(++done, items.length);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    const files = out.filter(Boolean);
+    S.busy = false;
+    if (!files.length) { $('#bar').style.width = '0'; stats(); return; }
+
+    const zip = makeZip(files);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zip);
+    a.download = `watermark-${files.length}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+    S.lastZip = { n: files.length, bytes: zip.size };
+    setTimeout(() => { $('#bar').style.width = '0'; }, 1200);
+    render();
+  }
+
+  /* ---------------- 事件 ---------------- */
+  $('#wm').addEventListener('input', (e) => { S.text = e.target.value; refresh(); });
+  $('#wm').addEventListener('keyup', (e) => { S.text = e.target.value; refresh(); });
+  function sizeLabel() {
+    const it = S.items.find((i) => i.id === S.sel);
+    const px = it && it.status === 'ready' ? ` · 约 ${Math.round(Math.min(it.w, it.h) * S.size)}px` : '';
+    $('#sizeCap').textContent = (S.size * 100).toFixed(1).replace(/\.0$/, '') + '%' + px;
+  }
+  $('#size').addEventListener('input', (e) => {
+    S.size = +e.target.value / 100;
+    sizeLabel();
+    refresh();
+  });
+  $('#op').addEventListener('input', (e) => {
+    S.opacity = +e.target.value / 100;
+    $('#opCap').textContent = e.target.value + '%';
+    refresh();
+  });
+  $('#edge').addEventListener('input', (e) => {
+    S.edge = +e.target.value;
+    $('#edgeCap').textContent = S.edge + 'px';
+    S.items.forEach((i) => { if (i.status === 'ready') Object.assign(i, outDims(i.ow, i.oh)); });
+    refresh(); render(); sizeLabel();
+  });
+  $('#tile').addEventListener('change', (e) => {
+    S.tile = e.target.checked;
+    $('#pos').classList.toggle('off', S.tile);
+    refresh(); board();
+  });
+  $('#sw').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    setColor(b.dataset.c);
+  });
+  $('#color').addEventListener('input', (e) => setColor(e.target.value));
+  function setColor(c) {
+    S.color = c;
+    $('#colCap').textContent = c;
+    $('#color').value = c;
+    [...$('#sw').querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.c === c));
+    refresh();
+  }
+  $('#pos').innerHTML = POS.map((t, i) => {
+    const align = ['flex-start', 'center', 'flex-end'];
+    return `<button data-i="${i}" title="${t}" style="justify-content:${align[i % 3]};align-items:${align[(i / 3) | 0]}"><i></i></button>`;
+  }).join('');
+  $('#pos').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    S.pos = +b.dataset.i;
+    [...$('#pos').children].forEach((x) => x.classList.toggle('on', x === b));
+    refresh();
+  });
+  $('#pos').children[8].classList.add('on');
+
+  $('#drop').addEventListener('click', () => $('#file').click());
+  $('#file').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach((ev) => $('#drop').addEventListener(ev, (e) => {
+    e.preventDefault(); $('#drop').classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach((ev) => $('#drop').addEventListener(ev, (e) => {
+    e.preventDefault(); $('#drop').classList.remove('over');
+  }));
+  $('#drop').addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  $('#export').addEventListener('click', exportAll);
+  $('#clear').addEventListener('click', () => {
+    S.items.forEach((i) => i.bmp && i.bmp.close());
+    S.items = []; S.sel = null; S.lastZip = null;
+    $('#bar').style.width = '0';
+    render();
+  });
+  $('#list').addEventListener('click', (e) => {
+    const row = e.target.closest('.row');
+    if (!row) return;
+    S.sel = row.dataset.id;
+    [...$('#list').children].forEach((x) => x.classList.toggle('sel', x === row));
+    board();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

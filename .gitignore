@@ -1,0 +1,10 @@
+build/
+.setup/
+.state/
+.internal/
+node_modules/
+demo-assets/
+site.zip
+.DS_Store
+# 发布自动化不进公开仓库（平台相关，不适合开源）
+bin/publish.mjs

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本地图片压缩器 · 不上传服务器</title>
+<style>
+  :root{
+    --bg:#0a0c0f; --panel:#12151a; --panel2:#171b21; --line:#242a33;
+    --text:#e8edf4; --dim:#8b95a5; --accent:#35e0a1; --accent-dim:#1b7a5c;
+    --danger:#ff6b6b; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, #10241d 0%, transparent 60%),
+      radial-gradient(700px 400px at 95% 110%, #161d2b 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.6 "PingFang SC","Hiragino Sans GB","Heiti SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:26px 28px 40px;height:100%;display:flex;flex-direction:column;gap:18px}
+  header{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(150deg,#35e0a1,#12946b);
+    display:grid;place-items:center;box-shadow:0 8px 24px -8px #35e0a1a0}
+  .logo svg{width:20px;height:20px}
+  h1{font-size:20px;font-weight:650;letter-spacing:.3px}
+  .sub{font-size:12.5px;color:var(--dim);margin-top:1px}
+  .pill{margin-left:auto;font-size:12px;color:var(--accent);background:#35e0a114;border:1px solid #35e0a133;
+    padding:6px 12px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .dot{width:6px;height:6px;border-radius:99px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  main{display:grid;grid-template-columns:308px 1fr;gap:18px;flex:1 1 auto;min-height:0}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+  .side{padding:18px;display:flex;flex-direction:column;gap:16px}
+  .field label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-bottom:7px}
+  .field b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--line);border-radius:9px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:99px;
+    background:var(--accent);border:3px solid #0a0c0f;box-shadow:0 0 0 1px var(--accent)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .seg button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);padding:8px 0;
+    border-radius:9px;font-size:13px;cursor:pointer;transition:.15s;font-family:inherit}
+  .seg button.on{background:#35e0a11a;border-color:#35e0a166;color:var(--accent)}
+  .stats{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .stats .big{font:600 30px/1.2 var(--mono);color:var(--accent);letter-spacing:-.5px}
+  .stats .cap{font-size:12px;color:var(--dim);margin-top:3px}
+  .btn{width:100%;padding:12px;border-radius:11px;border:0;font:600 14.5px/1 "PingFang SC",sans-serif;
+    cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--accent);color:#04150f}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+  .btn.ghost:hover{color:var(--text);border-color:#3a434f}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .hint{font-size:11.5px;color:#5d6675;line-height:1.5;margin-top:auto}
+
+  .stage{display:flex;flex-direction:column;min-height:0;gap:14px}
+  .drop{flex:0 0 auto;border:1.5px dashed #2c343f;border-radius:16px;padding:26px;text-align:center;
+    background:#10131899;transition:.2s;cursor:pointer}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#35e0a10d}
+  .drop .ic{width:44px;height:44px;margin:0 auto 10px;border-radius:12px;background:var(--panel2);
+    display:grid;place-items:center;border:1px solid var(--line)}
+  .drop h2{font-size:15px;font-weight:600}
+  .drop p{font-size:12.5px;color:var(--dim);margin-top:4px}
+
+  .list{flex:1 1 auto;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;min-height:0}
+  .row{display:grid;grid-template-columns:46px 1fr auto;gap:13px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px 9px 9px}
+  .thumb{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+  .name{font-size:13.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px;font-family:var(--mono)}
+  .pct{font:600 16px/1 var(--mono);color:var(--accent);text-align:right;min-width:74px}
+  .pct small{display:block;font:400 10.5px/1.4 var(--mono);color:var(--dim);margin-top:3px}
+  .empty{color:#4d5563;font-size:13px;text-align:center;padding:24px 0}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#262d37;border-radius:9px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#04150f" stroke-width="2.2" stroke-linecap="round">
+        <path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>
+      </svg>
+    </div>
+    <div>
+      <h1>本地图片压缩器</h1>
+      <div class="sub">图片只在你电脑里处理 · 不上传任何服务器</div>
+    </div>
+    <div class="pill"><span class="dot"></span>离线可用 · 单文件</div>
+  </header>
+
+  <main>
+    <aside class="card side">
+      <div class="field">
+        <label>画质 <b id="qVal">75%</b></label>
+        <input type="range" id="quality" min="30" max="100" value="75" step="1">
+      </div>
+      <div class="field">
+        <label>最大边长 <b id="eVal">1920px</b></label>
+        <input type="range" id="edge" min="640" max="4096" value="1920" step="64">
+      </div>
+      <div class="field">
+        <label>输出格式</label>
+        <div class="seg" id="fmt">
+          <button class="on" data-f="image/jpeg">JPG</button>
+          <button data-f="image/webp">WebP</button>
+          <button data-f="image/png">PNG</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="big" id="saved">0%</div>
+        <div class="cap" id="savedCap">等待选择图片</div>
+      </div>
+      <button class="btn primary" id="dl" disabled>全部下载（.zip）</button>
+      <button class="btn ghost" id="clear" disabled>清空列表</button>
+      <div class="hint">提示：WebP 体积最小，微信/浏览器都能直接打开；需要老设备兼容就选 JPG。</div>
+    </aside>
+
+    <section class="stage">
+      <div class="drop" id="drop">
+        <div class="ic">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b95a5" stroke-width="1.8" stroke-linecap="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-6 6"/>
+          </svg>
+        </div>
+        <h2>把图片拖进来，或点击选择</h2>
+        <p>支持 JPG / PNG / WebP · 可一次拖入上百张</p>
+      </div>
+      <div class="list" id="list"><div class="empty">还没有图片</div></div>
+    </section>
+  </main>
+</div>
+<input type="file" id="file" multiple accept="image/*" hidden>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const fmtBytes = (n) => n < 1024 ? n + ' B'
+    : n < 1048576 ? (n / 1024).toFixed(1) + ' KB'
+    : (n / 1048576).toFixed(2) + ' MB';
+
+  const state = { quality: .75, edge: 1920, type: 'image/jpeg', items: [] };
+  const listEl = $('#list');
+  const dropEl = $('#drop');
+
+  /* ---------- 压缩核心 ---------- */
+  async function compress(file) {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, state.edge / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    if (state.type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+
+    const blob = await new Promise((r) => cv.toBlob(r, state.type, state.quality));
+    const ext = state.type === 'image/jpeg' ? 'jpg' : state.type === 'image/webp' ? 'webp' : 'png';
+    const base = file.name.replace(/\.[^.]+$/, '');
+    return { blob, name: `${base}.${ext}`, w, h, preview: cv.toDataURL('image/jpeg', .5) };
+  }
+
+  // 3 路并发处理，避免一次性解码太多把内存打爆
+  let jobGen = 0;
+  async function processAll(list) {
+    const gen = ++jobGen;
+    const pending = list.filter((i) => i.status === 'working');
+    let idx = 0;
+    const worker = async () => {
+      while (idx < pending.length) {
+        const item = pending[idx++];
+        try {
+          const out = await compress(item.file);
+          if (gen !== jobGen) return;
+          Object.assign(item, out, { status: 'done', newSize: out.blob.size });
+        } catch (e) {
+          item.status = 'error';
+        }
+        if (gen === jobGen) render();
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+  }
+
+  async function addFiles(files) {
+    const imgs = [...files].filter((f) => f.type.startsWith('image/'));
+    if (!imgs.length) return;
+    for (const f of imgs) {
+      state.items.push({ id: Math.random().toString(36).slice(2), file: f, name: f.name, origSize: f.size, status: 'working' });
+    }
+    render();
+    await processAll(state.items.filter((i) => i.status === 'working'));
+  }
+
+  async function recompressAll() {
+    if (!state.items.length) return;
+    for (const i of state.items) { if (i.status !== 'error') i.status = 'working'; }
+    render();
+    await processAll(state.items.filter((i) => i.status === 'working'));
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    const items = state.items;
+    if (!items.length) {
+      listEl.innerHTML = '<div class="empty">还没有图片</div>';
+    } else {
+      listEl.innerHTML = items.map((i) => {
+        const pct = i.status === 'done' ? Math.round((1 - i.newSize / i.origSize) * 100) : null;
+        return `<div class="row">
+          <img class="thumb" src="${i.preview || ''}" alt="">
+          <div style="min-width:0">
+            <div class="name">${i.name || i.file.name}</div>
+            <div class="meta">${i.status === 'done'
+              ? `${fmtBytes(i.origSize)} → ${fmtBytes(i.newSize)} · ${i.w}×${i.h}`
+              : i.status === 'error' ? '处理失败' : '处理中…'}</div>
+          </div>
+          <div class="pct">${pct === null ? '' : '-' + pct + '%'}<small>${pct === null ? '' : '省下 ' + fmtBytes(i.origSize - i.newSize)}</small></div>
+        </div>`;
+      }).join('');
+    }
+    const done = items.filter((i) => i.status === 'done');
+    const orig = done.reduce((s, i) => s + i.origSize, 0);
+    const now = done.reduce((s, i) => s + i.newSize, 0);
+    if (done.length) {
+      const pct = Math.round((1 - now / orig) * 100);
+      $('#saved').textContent = '-' + pct + '%';
+      $('#savedCap').textContent = `${fmtBytes(orig)} → ${fmtBytes(now)} · ${done.length} 张`;
+    } else {
+      $('#saved').textContent = '0%';
+      $('#savedCap').textContent = '等待选择图片';
+    }
+    $('#dl').disabled = $('#clear').disabled = !done.length;
+  }
+
+  /* ---------- ZIP（store 模式，无需压缩库）---------- */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  const crc32 = (buf) => {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  };
+
+  function makeZip(files) {
+    const enc = new TextEncoder();
+    // DOS 时间戳（1980 起算），写 0 会让部分解压工具报错
+    const d = new Date();
+    const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameBuf = enc.encode(f.name);
+      const crc = crc32(f.buf);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true); local.setUint16(8, 0, true);
+      local.setUint16(10, dosTime, true); local.setUint16(12, dosDate, true);
+      local.setUint32(14, crc, true); local.setUint32(18, f.buf.length, true);
+      local.setUint32(22, f.buf.length, true); local.setUint16(26, nameBuf.length, true);
+      local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), nameBuf, f.buf);
+
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0x0800, true); cd.setUint16(10, 0, true);
+      cd.setUint16(12, dosTime, true); cd.setUint16(14, dosDate, true);
+      cd.setUint32(16, crc, true); cd.setUint32(20, f.buf.length, true);
+      cd.setUint32(24, f.buf.length, true); cd.setUint16(28, nameBuf.length, true);
+      cd.setUint32(42, offset, true);
+      central.push(new Uint8Array(cd.buffer), nameBuf);
+      offset += 30 + nameBuf.length + f.buf.length;
+    }
+    const cdSize = central.reduce((s, b) => s + b.length, 0);
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true);
+    eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: 'application/zip' });
+  }
+
+  async function downloadAll() {
+    const done = state.items.filter((i) => i.status === 'done');
+    const files = [];
+    for (const i of done) files.push({ name: i.name, buf: new Uint8Array(await i.blob.arrayBuffer()) });
+    const zip = makeZip(files);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zip);
+    a.download = `compressed-${files.length}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+
+  /* ---------- 事件 ---------- */
+  $('#quality').addEventListener('input', (e) => {
+    state.quality = e.target.value / 100;
+    $('#qVal').textContent = e.target.value + '%';
+    clearTimeout(window.__t);
+    window.__t = setTimeout(() => recompressAll(), 180);
+  });
+  $('#edge').addEventListener('input', (e) => {
+    state.edge = +e.target.value;
+    $('#eVal').textContent = state.edge + 'px';
+    clearTimeout(window.__t2);
+    window.__t2 = setTimeout(() => recompressAll(), 180);
+  });
+  $('#fmt').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('#fmt').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    state.type = b.dataset.f;
+    recompressAll();
+  });
+  dropEl.addEventListener('click', () => $('#file').click());
+  $('#file').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach((ev) => dropEl.addEventListener(ev, (e) => {
+    e.preventDefault(); dropEl.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach((ev) => dropEl.addEventListener(ev, (e) => {
+    e.preventDefault(); dropEl.classList.remove('over');
+  }));
+  dropEl.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  $('#dl').addEventListener('click', downloadAll);
+  $('#clear').addEventListener('click', () => { state.items = []; render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
