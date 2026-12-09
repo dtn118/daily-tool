@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图片合成 PDF · 不上传服务器</title>
+<style>
+  :root{
+    --bg:#070809; --panel:#12151a; --panel2:#171b21; --line:#242a33;
+    --text:#e8edf4; --dim:#8b95a5; --accent:#35e0a1; --danger:#ff6b6b;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, #10241d 0%, transparent 60%),
+      radial-gradient(700px 400px at 95% 110%, #161d2b 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.6 "PingFang SC","Hiragino Sans GB","Heiti SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 28px 28px;height:100%;display:flex;flex-direction:column;gap:14px}
+  header{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(150deg,#35e0a1,#12946b);
+    display:grid;place-items:center;box-shadow:0 8px 24px -8px #35e0a1a0}
+  .logo svg{width:20px;height:20px}
+  h1{font-size:20px;font-weight:650;letter-spacing:.3px}
+  .sub{font-size:12.5px;color:var(--dim);margin-top:1px}
+  .pill{margin-left:auto;font-size:12px;color:var(--accent);background:#35e0a114;border:1px solid #35e0a133;
+    padding:6px 12px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .dot{width:6px;height:6px;border-radius:99px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  main{display:grid;grid-template-columns:308px 1fr;gap:18px;flex:1 1 auto;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+  .side{padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+    font-size:12.5px;color:var(--dim);margin-bottom:7px}
+  .field b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600;font-size:12.5px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .seg button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);padding:9px 0;
+    border-radius:9px;font-size:13px;cursor:pointer;transition:.15s;font-family:inherit}
+  .seg button.on{background:#35e0a11a;border-color:#35e0a166;color:var(--accent)}
+  input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--line);border-radius:9px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:99px;
+    background:var(--accent);border:3px solid #070809;box-shadow:0 0 0 1px var(--accent);cursor:pointer}
+  .stats{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}
+  .stats .big{font:600 28px/1.2 var(--mono);color:var(--accent);letter-spacing:-.5px}
+  .stats .cap{font-size:11.5px;color:var(--dim);margin-top:3px}
+  .btn{width:100%;padding:11px;border-radius:11px;border:0;font:600 14px/1 "PingFang SC",sans-serif;
+    cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--accent);color:#04150f}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);padding:9px}
+  .btn.ghost:hover{color:var(--text);border-color:#3a434f}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .hint{font-size:10.5px;color:#5d6675;line-height:1.45;margin-top:auto}
+  .stage{display:flex;flex-direction:column;min-height:0;gap:12px}
+  .drop{flex:0 0 auto;border:1.5px dashed #2c343f;border-radius:14px;padding:18px;
+    background:#10131899;transition:.2s;cursor:pointer;display:flex;align-items:center;gap:13px}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#35e0a10d}
+  .drop .ic{width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:var(--panel2);
+    display:grid;place-items:center;border:1px solid var(--line)}
+  .drop h2{font-size:14.5px;font-weight:600}
+  .drop p{font-size:12px;color:var(--dim);margin-top:1px}
+  .list{flex:1 1 auto;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;min-height:0}
+  .row{display:grid;grid-template-columns:28px 56px 1fr auto;gap:10px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 8px;
+    cursor:grab;transition:.14s;user-select:none}
+  .row:hover{border-color:#313a45}
+  .row.drag{opacity:.45}
+  .row.over{border-color:#35e0a166;background:#35e0a10a}
+  .handle{color:#4d5563;font-size:14px;text-align:center;letter-spacing:-1px;line-height:1}
+  .thumb{width:56px;height:42px;border-radius:7px;object-fit:contain;background:
+    linear-gradient(45deg,#151a20 25%,transparent 25%) 0 0/10px 10px,
+    linear-gradient(-45deg,#151a20 25%,transparent 25%) 5px 5px/10px 10px;display:block}
+  .name{font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px;font-family:var(--mono)}
+  .del{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--dim);cursor:pointer;font-size:14px;line-height:1}
+  .del:hover{color:var(--danger);border-color:#ff6b6b55}
+  .empty{color:#4d5563;font-size:13px;text-align:center;padding:36px 0}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#262d37;border-radius:9px}
+  @media(max-width:820px){main{grid-template-columns:1fr}.side{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#04150f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3.5h7l3 3V20a1.5 1.5 0 0 1-1.5 1.5h-8.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z"/>
+        <path d="M14 3.5V7h3.5M8.5 12.5h7M8.5 16h5"/>
+      </svg>
+    </div>
+    <div>
+      <h1>图片合成 PDF</h1>
+      <div class="sub">多张本地图片合成一份 PDF · 不上传任何服务器</div>
+    </div>
+    <div class="pill"><span class="dot"></span>离线可用 · 单文件</div>
+  </header>
+
+  <main>
+    <aside class="card side">
+      <div class="field">
+        <label>页面尺寸</label>
+        <div class="seg" id="pageMode">
+          <button type="button" data-m="a4" class="on">A4</button>
+          <button type="button" data-m="orig">按原图尺寸</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>页边距 <b id="mVal">24 pt</b></label>
+        <input type="range" id="margin" min="0" max="72" value="24" step="1">
+      </div>
+      <div class="field">
+        <label>JPEG 画质 <b id="qVal">92%</b></label>
+        <input type="range" id="quality" min="60" max="100" value="92" step="1">
+      </div>
+      <div class="stats">
+        <div class="big" id="cnt">0</div>
+        <div class="cap" id="cap">等待选择图片</div>
+      </div>
+      <button class="btn primary" id="export" disabled>导出 PDF</button>
+      <button class="btn ghost" id="clear" disabled>清空列表</button>
+      <div class="hint">JPG 直接嵌入 PDF（不重编码）；PNG / WebP 会先转成 JPEG。一页一张图，可拖拽缩略图排序。</div>
+    </aside>
+
+    <section class="stage">
+      <div class="drop" id="drop">
+        <div class="ic">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b95a5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v10M8 8l4-4 4 4"/><path d="M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/>
+          </svg>
+        </div>
+        <div>
+          <h2>把图片拖进来，或点击选择</h2>
+          <p>支持 JPG / PNG / WebP · 可一次多选 · 拖拽排序</p>
+        </div>
+      </div>
+      <div class="list" id="list"><div class="empty">还没有图片</div></div>
+    </section>
+  </main>
+</div>
+<input type="file" id="file" multiple accept="image/*" hidden>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const fmt = (n) => n < 1024 ? n + ' B'
+    : n < 1048576 ? (n / 1024).toFixed(1) + ' KB'
+    : (n / 1048576).toFixed(2) + ' MB';
+  const A4 = { w: 595.28, h: 841.89 };
+  const S = { mode: 'a4', margin: 24, quality: .92, items: [], dragId: null };
+
+  /* ---------- tiny PDF writer (DIY, no libs) ---------- */
+  const enc = new TextEncoder();
+  const u8 = (s) => enc.encode(s);
+  const cat = (chunks) => {
+    let n = 0; for (const c of chunks) n += c.length;
+    const out = new Uint8Array(n); let o = 0;
+    for (const c of chunks) { out.set(c, o); o += c.length; }
+    return out;
+  };
+  const isJpeg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  function jpegDims(buf) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const m = buf[i + 1];
+      if (m === 0xd9 || m === 0xda) break;
+      const len = (buf[i + 2] << 8) | buf[i + 3];
+      if (m >= 0xc0 && m <= 0xc3) {
+        return { w: (buf[i + 7] << 8) | buf[i + 8], h: (buf[i + 5] << 8) | buf[i + 6] };
+      }
+      i += 2 + len;
+    }
+    return null;
+  }
+  function buildPdf(pages) {
+    // pages: [{pw, ph, jpeg, iw, ih, x, y, dw, dh}]
+    const parts = [];
+    const offsets = [0];
+    let pos = 0;
+    const push = (chunk) => { parts.push(chunk); pos += chunk.length; };
+    const pushStr = (s) => push(u8(s));
+    const obj = (n, body) => {
+      offsets[n] = pos;
+      pushStr(n + ' 0 obj\n');
+      if (body instanceof Uint8Array) push(body); else pushStr(body);
+      pushStr('\nendobj\n');
+    };
+    pushStr('%PDF-1.4\n');
+    push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+    const n = pages.length;
+    const kids = [];
+    // Catalog=1, Pages=2, then per page: Page, Content, Image
+    let next = 3;
+    for (let i = 0; i < n; i++) {
+      const pageObj = next++, contObj = next++, imgObj = next++;
+      kids.push(pageObj);
+      pages[i]._refs = { pageObj, contObj, imgObj };
+    }
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${n} >>`);
+    for (let i = 0; i < n; i++) {
+      const p = pages[i];
+      const { pageObj, contObj, imgObj } = p._refs;
+      const content = `q\n${p.dw.toFixed(4)} 0 0 ${p.dh.toFixed(4)} ${p.x.toFixed(4)} ${p.y.toFixed(4)} cm\n/Im0 Do\nQ\n`;
+      const cBytes = u8(content);
+      obj(pageObj, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.pw.toFixed(2)} ${p.ph.toFixed(2)}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contObj} 0 R >>`);
+      obj(contObj, cat([u8(`<< /Length ${cBytes.length} >>\nstream\n`), cBytes, u8('\nendstream')]));
+      const head = `<< /Type /XObject /Subtype /Image /Width ${p.iw} /Height ${p.ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`;
+      obj(imgObj, cat([u8(head), p.jpeg, u8('\nendstream')]));
+    }
+    const xrefPos = pos;
+    pushStr(`xref\n0 ${next}\n`);
+    pushStr('0000000000 65535 f \n');
+    for (let i = 1; i < next; i++) {
+      pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+    }
+    pushStr(`trailer\n<< /Size ${next} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+    return cat(parts);
+  }
+
+  async function toJpegBytes(file, bmp, quality) {
+    if (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      if (isJpeg(buf)) {
+        const d = jpegDims(buf);
+        if (d) return { jpeg: buf, iw: d.w, ih: d.h, raw: true };
+      }
+    }
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(bmp, 0, 0);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', quality));
+    const jpeg = new Uint8Array(await blob.arrayBuffer());
+    return { jpeg, iw: bmp.width, ih: bmp.height, raw: false };
+  }
+
+  function layout(iw, ih, mode, margin) {
+    let pw, ph;
+    if (mode === 'a4') {
+      const landscape = iw > ih;
+      pw = landscape ? A4.h : A4.w;
+      ph = landscape ? A4.w : A4.h;
+    } else {
+      pw = iw; ph = ih;
+    }
+    const m = Math.max(0, Math.min(margin, Math.min(pw, ph) / 2 - 1));
+    const cw = Math.max(1, pw - 2 * m), ch = Math.max(1, ph - 2 * m);
+    const s = Math.min(cw / iw, ch / ih);
+    const dw = iw * s, dh = ih * s;
+    const x = m + (cw - dw) / 2;
+    const y = m + (ch - dh) / 2;
+    return { pw, ph, x, y, dw, dh };
+  }
+
+  async function exportPdf() {
+    if (!S.items.length) return null;
+    const pages = [];
+    for (const it of S.items) {
+      const { jpeg, iw, ih } = await toJpegBytes(it.file, it.bmp, S.quality);
+      const L = layout(iw, ih, S.mode, S.margin);
+      pages.push({ ...L, jpeg, iw, ih });
+    }
+    const pdf = buildPdf(pages);
+    return pdf;
+  }
+
+  function download(bytes, name) {
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  /* ---------- UI ---------- */
+  async function addFiles(fileList) {
+    const imgs = [...fileList].filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+    for (const f of imgs) {
+      try {
+        const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+        const url = URL.createObjectURL(f);
+        S.items.push({
+          id: Math.random().toString(36).slice(2, 9),
+          file: f, name: f.name, size: f.size, bmp, url,
+          w: bmp.width, h: bmp.height,
+        });
+      } catch (e) { console.warn('skip', f.name, e); }
+    }
+    render();
+  }
+
+  function remove(id) {
+    const i = S.items.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    URL.revokeObjectURL(S.items[i].url);
+    S.items[i].bmp.close?.();
+    S.items.splice(i, 1);
+    render();
+  }
+
+  function moveItem(fromId, toId) {
+    if (fromId === toId) return;
+    const from = S.items.findIndex((x) => x.id === fromId);
+    const to = S.items.findIndex((x) => x.id === toId);
+    if (from < 0 || to < 0) return;
+    const [it] = S.items.splice(from, 1);
+    S.items.splice(to, 0, it);
+    render();
+  }
+
+  function render() {
+    const n = S.items.length;
+    $('#cnt').textContent = n;
+    $('#cap').textContent = n ? `${n} 张 · 将生成 ${n} 页 PDF` : '等待选择图片';
+    $('#export').disabled = !n;
+    $('#clear').disabled = !n;
+    const list = $('#list');
+    if (!n) { list.innerHTML = '<div class="empty">还没有图片</div>'; return; }
+    list.innerHTML = S.items.map((it, i) => `
+      <div class="row" draggable="true" data-id="${it.id}">
+        <div class="handle" title="拖拽排序">⋮⋮</div>
+        <img class="thumb" src="${it.url}" alt="">
+        <div>
+          <div class="name">${i + 1}. ${esc(it.name)}</div>
+          <div class="meta">${it.w}×${it.h} · ${fmt(it.size)}</div>
+        </div>
+        <button class="del" type="button" data-del="${it.id}" title="删除">×</button>
+      </div>`).join('');
+    list.querySelectorAll('.del').forEach((b) => b.onclick = (e) => { e.stopPropagation(); remove(b.dataset.del); });
+    list.querySelectorAll('.row').forEach((row) => {
+      row.ondragstart = (e) => { S.dragId = row.dataset.id; row.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; };
+      row.ondragend = () => { S.dragId = null; list.querySelectorAll('.row').forEach((r) => r.classList.remove('drag', 'over')); };
+      row.ondragover = (e) => { e.preventDefault(); row.classList.add('over'); };
+      row.ondragleave = () => row.classList.remove('over');
+      row.ondrop = (e) => { e.preventDefault(); moveItem(S.dragId, row.dataset.id); };
+    });
+  }
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- wiring ---------- */
+  const drop = $('#drop'), file = $('#file');
+  drop.onclick = () => file.click();
+  file.onchange = () => { addFiles(file.files); file.value = ''; };
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  document.body.addEventListener('dragover', (e) => e.preventDefault());
+  document.body.addEventListener('drop', (e) => {
+    if (e.target.closest('.row') || e.target.closest('#drop')) return;
+    e.preventDefault();
+    if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  });
+
+  $('#pageMode').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.mode = b.dataset.m;
+    $('#pageMode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  };
+  $('#margin').oninput = (e) => { S.margin = +e.target.value; $('#mVal').textContent = S.margin + ' pt'; };
+  $('#quality').oninput = (e) => { S.quality = +e.target.value / 100; $('#qVal').textContent = e.target.value + '%'; };
+  $('#clear').onclick = () => {
+    S.items.forEach((it) => { URL.revokeObjectURL(it.url); it.bmp.close?.(); });
+    S.items = []; render();
+  };
+  $('#export').onclick = async () => {
+    const btn = $('#export');
+    btn.disabled = true; btn.textContent = '生成中…';
+    try {
+      const pdf = await exportPdf();
+      if (pdf) download(pdf, 'images.pdf');
+    } catch (e) {
+      alert('导出失败：' + (e.message || e));
+    } finally {
+      btn.disabled = !S.items.length; btn.textContent = '导出 PDF';
+    }
+  };
+
+  // demo / self-test hooks
+  window.__pdfTool = {
+    addFiles, exportPdf, buildPdf, layout, getState: () => ({ ...S, items: S.items.map((i) => ({ id: i.id, name: i.name, w: i.w, h: i.h })) }),
+    setMode: (m) => { S.mode = m; $('#pageMode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.m === m)); },
+    setMargin: (v) => { S.margin = v; $('#margin').value = v; $('#mVal').textContent = v + ' pt'; },
+  };
+})();
+</script>
+</body>
+</html>
