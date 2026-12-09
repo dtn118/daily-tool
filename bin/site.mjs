@@ -99,7 +99,7 @@ ${items.length ? items.map(card).join('\n') : '<div class="empty">还没有工�
 </div>
 <footer>
   <span>共 ${items.length} 个工具 · 每天更新</span>
-  <span>源码全部开源 · <a href="https://github.com/yangjun9725/daily-tool" target="_blank" style="color:#35e0a1;text-decoration:none">GitHub 仓库</a> · MIT</span>
+  <span>源码全部开源 · <a href="https://github.com/dtn118/daily-tool" target="_blank" style="color:#35e0a1;text-decoration:none">GitHub 仓库</a> · MIT</span>
 </footer>
 </div></body></html>`;
 
