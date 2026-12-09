@@ -7,7 +7,10 @@ demo-assets/
 site.zip
 .DS_Store
 
-# 拍视频/发布用的流水线，不属于这个仓库（本仓库只放工具本身）
+# 拍摄/发布用的流水线与脚本，不属于这个仓库
 lib/
 bin/
 design/
+tools/*/meta.json
+tools/*/test/
+tools/*/SELFTEST.md
