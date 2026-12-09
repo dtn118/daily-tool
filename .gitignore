@@ -6,5 +6,8 @@ node_modules/
 demo-assets/
 site.zip
 .DS_Store
-# 发布自动化不进公开仓库（平台相关，不适合开源）
-bin/publish.mjs
+
+# 拍视频/发布用的流水线，不属于这个仓库（本仓库只放工具本身）
+lib/
+bin/
+design/
