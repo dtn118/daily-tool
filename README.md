@@ -8,8 +8,8 @@
 
 | 工具 | 说明 | 在线用 |
 |------|------|--------|
-| 本地图片压缩器 | 12 张照片批量压缩，画质/边长可调，一键打包下载 | [打开](docs/t/2026-12-08-imgpress/index.html) |
-| 批量加水印 | 文字水印，字号/颜色/透明度/九宫格/平铺，批量导出 zip | [打开](docs/t/2026-12-09-watermark/index.html) |
+| **本地图片压缩器** | 12 张照片批量压缩，画质/边长可调，一键打包下载 | [打开](https://dtn118.github.io/daily-tool/t/2026-12-08-imgpress/index.html) |
+| **批量加水印** | 文字水印，字号/颜色/透明度/九宫格/平铺，批量导出 zip | [打开](https://dtn118.github.io/daily-tool/t/2026-12-09-watermark/index.html) |
 
 ## 为什么是一个 HTML 文件
 
