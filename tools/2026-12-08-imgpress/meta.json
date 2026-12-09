@@ -22,37 +22,43 @@
     "height": 800,
     "steps": [
       {
-        "pause": 1200
+        "pause": 1200,
+        "voice": "手机照片太大，微信根本发不出去？"
       },
       {
         "caption": "一次拖进 12 张照片",
         "n": 1,
         "pause": 2400,
-        "eval": "window.__zqLoadSamples()"
+        "eval": "window.__zqLoadSamples()",
+        "voice": "把照片拖进去，十二张一起。"
       },
       {
         "caption": "画质拖到 50%，体积只剩不到三成",
         "n": 2,
         "pause": 1900,
-        "eval": "(()=>{const s=document.querySelector('#quality');s.value=50;s.dispatchEvent(new Event('input',{bubbles:true}));})()"
+        "eval": "(()=>{const s=document.querySelector('#quality');s.value=50;s.dispatchEvent(new Event('input',{bubbles:true}));})()",
+        "voice": "画质拉到五十，体积只剩不到三成。"
       },
       {
         "caption": "最大边长锁 1440，手机上完全够用",
         "n": 3,
         "pause": 1800,
-        "eval": "(()=>{const s=document.querySelector('#edge');s.value=1440;s.dispatchEvent(new Event('input',{bubbles:true}));})()"
+        "eval": "(()=>{const s=document.querySelector('#edge');s.value=1440;s.dispatchEvent(new Event('input',{bubbles:true}));})()",
+        "voice": "边长锁一四四零，手机上完全够用。"
       },
       {
         "caption": "再换 WebP，又能再小一截",
         "n": 4,
         "pause": 2200,
-        "eval": "document.querySelector('#fmt button[data-f=\"image/webp\"]').click()"
+        "eval": "document.querySelector('#fmt button[data-f=\"image/webp\"]').click()",
+        "voice": "再换成 webp，还能再小一截。"
       },
       {
         "caption": "一键打包下载，全程没联网",
         "n": 5,
         "pause": 2800,
-        "eval": "document.querySelector('#saved').scrollIntoView({block:'center'})"
+        "eval": "document.querySelector('#saved').scrollIntoView({block:'center'})",
+        "voice": "一键打包下载，全程没联网。"
       }
     ]
   },
@@ -62,7 +68,8 @@
       "一个 HTML 文件",
       "双击就能用"
     ],
-    "sub": "评论区置顶自取 · 主页看全部"
+    "sub": "评论区置顶自取 · 主页看全部",
+    "voice": "源码在评论区置顶，明天见。"
   },
   "publish": {
     "title": "手机照片太大发不出去？我做了一个HTML压图工具",
@@ -90,5 +97,9 @@
       "v": "0 上传",
       "k": "全在本地"
     }
-  ]
+  ],
+  "voice": {
+    "name": "zh-CN-XiaoxiaoNeural",
+    "rate": "+8%"
+  }
 }

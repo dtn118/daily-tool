@@ -5,11 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { record } from '../lib/record.mjs';
 import { renderPNG, BRAND } from '../lib/render.mjs';
 import { encodeFrames, compose, probe, shrinkPNG } from '../lib/video.mjs';
+import { synthAll } from '../lib/tts.mjs';
+import { makeBed, buildTrack, mux } from '../lib/audio.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const W = 1080, H = 1920;
 const DEMO_START = 1.5;
-const OUTRO = 3.4;
+const OUTRO_BASE = 3.4;
+let OUTRO = OUTRO_BASE;
 const ACCENT = '#35e0a1';
 
 const args = process.argv.slice(2);
@@ -31,6 +34,8 @@ const log = (...a) => console.log('·', ...a);
 
 /* ---------------- 1. 录屏 ---------------- */
 let rec;
+let tts = null;
+let ttsOutro = null;
 if (skipRecord) {
   rec = JSON.parse(await fs.readFile(path.join(buildDir, 'record.json'), 'utf8'));
   log('复用已有录屏', rec.duration.toFixed(2) + 's');
@@ -56,6 +61,30 @@ if (skipRecord) {
       inp.dispatchEvent(new Event('change', {bubbles:true}));
     };
   })();`;
+
+  // 先配音：拿到每句解说的真实时长，再反过来定录屏每一步停多久
+  const voiceTexts = meta.demo.steps.map((st) => st.voice || '');
+  const hasVoice = voiceTexts.some((t) => t.trim());
+  if (hasVoice) {
+    log(`配音 ${voiceTexts.filter((t) => t.trim()).length} 句`);
+    tts = await synthAll(voiceTexts);
+    meta.demo.steps.forEach((st, i) => {
+      if (!tts[i]) return;
+      const d = tts[i].dur;
+      // 第 0 句从片头 0.35s 开始说，其余跟着录屏步骤走
+      st.pause = i === 0
+        ? Math.max(1200, Math.round((d - (DEMO_START - 0.35) + 0.45) * 1000))
+        : Math.max(st.pause || 600, Math.round((d + 0.4) * 1000));
+    });
+    log('每步停顿（由解说时长决定）:', meta.demo.steps.map((st, i) => tts[i] ? `${(st.pause / 1000).toFixed(1)}s` : '-').join(' / '));
+
+    // 片尾也要有声音，否则最后几秒是死寂
+    if (meta.cta && meta.cta.voice) {
+      [ttsOutro] = await synthAll([meta.cta.voice]);
+      OUTRO = Math.max(OUTRO_BASE, +(ttsOutro.dur + 0.8).toFixed(2));
+      log(`片尾解说 ${ttsOutro.dur.toFixed(2)}s → 片尾时长 ${OUTRO}s`);
+    }
+  }
 
   log(`录屏 ${meta.demo.width}x${meta.demo.height}，${meta.demo.steps.length} 步`);
   rec = await record('file://' + path.join(toolDir, 'index.html'), {
@@ -298,13 +327,46 @@ overlays.push({ png: ctaPNG, start: +(demoEnd + 0.25).toFixed(2), end: +(demoEnd
 
 const total = +(demoEnd + OUTRO).toFixed(2);
 
-/* ---------------- 6. 合成 ---------------- */
+/* ---------------- 6. 合成画面 ---------------- */
 log(`合成 ${total}s 成片，${overlays.length} 层字幕`);
+const silentMp4 = path.join(buildDir, 'silent.mp4');
 const finalMp4 = path.join(buildDir, `${meta.id}.mp4`);
 await compose({
   bg: bgPNG, demo: rawMp4, demoStart: DEMO_START, overlays,
-  out: finalMp4, width: W, height: H, demoW, demoY, total,
+  out: silentMp4, width: W, height: H, demoW, demoY, total,
 });
+
+/* ---------------- 7. 声音：解说 + 背景音床 ---------------- */
+if (tts && tts.some(Boolean)) {
+  const segs = [];
+  meta.demo.steps.forEach((st, i) => {
+    if (!tts[i]) return;
+    const mark = rec.marks.find((m) => m.i === i);
+    const at = i === 0 ? 0.35 : DEMO_START + (mark ? mark.at : 0);
+    segs.push({ file: tts[i].file, at: +at.toFixed(2) });
+  });
+  if (ttsOutro) segs.push({ file: ttsOutro.file, at: +(demoEnd + 0.35).toFixed(2) });
+  const bed = path.join(buildDir, 'bed.m4a');
+  const track = path.join(buildDir, 'track.m4a');
+  // 如果你自己放了曲子（demo-assets/bgm/*.mp3|m4a|wav），就用你的，不再合成音床
+  const bgmDir = path.join(ROOT, 'demo-assets', 'bgm');
+  const custom = await fs.readdir(bgmDir).catch(() => []);
+  const track0 = custom.find((f) => /\.(mp3|m4a|wav|aac)$/i.test(f));
+  if (track0) {
+    log('使用自定义背景音乐:', track0);
+    await fs.copyFile(path.join(bgmDir, track0), bed);
+  } else {
+    log('生成背景音床');
+    await makeBed(total, bed);
+  }
+  log(`混音：${segs.length} 句解说 + 音床`);
+  await buildTrack({ segments: segs, total, bedPath: bed, out: track });
+  await mux(silentMp4, track, finalMp4);
+  log('已成片（含解说+背景音）');
+} else {
+  await fs.copyFile(silentMp4, finalMp4);
+  log('⚠️ 没有配置解说词，成片无音轨');
+}
 
 const info = await probe(finalMp4);
 const result = {

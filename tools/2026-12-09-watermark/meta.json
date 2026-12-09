@@ -36,13 +36,15 @@
     "height": 800,
     "steps": [
       {
-        "pause": 1200
+        "pause": 1200,
+        "voice": "十二张照片加水印，还在一张张拖进 PS？"
       },
       {
         "caption": "12 张照片，一次全拖进来",
         "n": 1,
         "pause": 2600,
-        "eval": "window.__zqLoadSamples()"
+        "eval": "window.__zqLoadSamples()",
+        "voice": "十二张，一次全拖进来。"
       },
       {
         "caption": "文字想写什么写什么，预览跟着变",
@@ -52,25 +54,29 @@
         "type": {
           "sel": "#wm",
           "text": "© 每日一器"
-        }
+        },
+        "voice": "文字想写什么写什么，预览跟着变。"
       },
       {
         "caption": "字号调到 10%，位置随手换",
         "n": 3,
         "pause": 1800,
-        "eval": "(()=>{const s=document.querySelector('#size');s.value=10;s.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#pos button[data-i=\"4\"]').click();})()"
+        "eval": "(()=>{const s=document.querySelector('#size');s.value=10;s.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#pos button[data-i=\"4\"]').click();})()",
+        "voice": "字号调到十，位置换到中间。"
       },
       {
         "caption": "怕被裁掉？开平铺，裁哪都还在",
         "n": 4,
         "pause": 2100,
-        "eval": "(()=>{const s=document.querySelector('#size');s.value=6.5;s.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#tile').click();})()"
+        "eval": "(()=>{const s=document.querySelector('#size');s.value=6.5;s.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#tile').click();})()",
+        "voice": "怕被裁掉，就开平铺，裁哪都还在。"
       },
       {
         "caption": "一键打包下载，12 张全在 zip 里",
         "n": 5,
         "pause": 2800,
-        "eval": "document.querySelector('#export').scrollIntoView({block:'center'})"
+        "eval": "document.querySelector('#export').scrollIntoView({block:'center'})",
+        "voice": "一键导出，十二张全在压缩包里。"
       }
     ]
   },
@@ -80,7 +86,8 @@
       "一个 HTML 文件",
       "双击就能用"
     ],
-    "sub": "评论区置顶自取 · 主页看全部"
+    "sub": "评论区置顶自取 · 主页看全部",
+    "voice": "源码在评论区置顶。明天把图片拼成 PDF。"
   },
   "publish": {
     "title": "12张照片加水印，我用1个HTML文件就搞定了，不用PS也不用上传",
@@ -95,5 +102,9 @@
       "图片处理"
     ],
     "coverText": "批量加水印\n不上传"
+  },
+  "voice": {
+    "name": "zh-CN-XiaoxiaoNeural",
+    "rate": "+8%"
   }
 }
