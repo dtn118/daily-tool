@@ -64,7 +64,7 @@
   .drop h2{font-size:14.5px;font-weight:600}
   .drop p{font-size:12px;color:var(--dim);margin-top:1px}
   .list{flex:1 1 auto;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;min-height:0}
-  .row{display:grid;grid-template-columns:28px 56px 1fr auto;gap:10px;align-items:center;
+  .row{display:grid;grid-template-columns:28px 56px 1fr auto 28px;gap:10px;align-items:center;
     background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 8px;
     cursor:grab;transition:.14s;user-select:none}
   .row:hover{border-color:#313a45}
@@ -76,6 +76,9 @@
     linear-gradient(-45deg,#151a20 25%,transparent 25%) 5px 5px/10px 10px;display:block}
   .name{font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .meta{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px;font-family:var(--mono)}
+  .val{text-align:right;font-variant-numeric:tabular-nums}
+  .val b{display:block;font:600 13px/1.2 var(--mono);color:var(--text)}
+  .val small{display:block;font:10.5px/1.3 var(--mono);color:var(--dim);margin-top:2px}
   .del{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);
     color:var(--dim);cursor:pointer;font-size:14px;line-height:1}
   .del:hover{color:var(--danger);border-color:#ff6b6b55}
@@ -106,7 +109,7 @@
         <label>页面尺寸</label>
         <div class="seg" id="pageMode">
           <button type="button" data-m="a4" class="on">A4</button>
-          <button type="button" data-m="orig">按原图尺寸</button>
+          <button type="button" data-m="orig">跟随图片</button>
         </div>
       </div>
       <div class="field">
@@ -118,6 +121,7 @@
         <input type="range" id="quality" min="60" max="100" value="92" step="1">
       </div>
       <div class="stats">
+        <div class="cap" style="margin:0 0 4px">PDF 页数</div>
         <div class="big" id="cnt">0</div>
         <div class="cap" id="cap">等待选择图片</div>
       </div>
@@ -330,9 +334,10 @@
         <div class="handle" title="拖拽排序">⋮⋮</div>
         <img class="thumb" src="${it.url}" alt="">
         <div>
-          <div class="name">${i + 1}. ${esc(it.name)}</div>
+          <div class="name">${esc(it.name)}</div>
           <div class="meta">${it.w}×${it.h} · ${fmt(it.size)}</div>
         </div>
+        <div class="val"><b>P${i + 1}</b><small>第 ${i + 1} 张</small></div>
         <button class="del" type="button" data-del="${it.id}" title="删除">×</button>
       </div>`).join('');
     list.querySelectorAll('.del').forEach((b) => b.onclick = (e) => { e.stopPropagation(); remove(b.dataset.del); });
