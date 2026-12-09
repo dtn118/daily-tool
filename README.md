@@ -8,6 +8,7 @@
 
 | 工具 | 说明 | 在线用 |
 |------|------|--------|
+| **多张图片合成 PDF** | 一堆照片合成一份 PDF，A4/原图尺寸、页边距可调，纯前端生成 | [打开](https://dtn118.github.io/daily-tool/t/2026-12-10-pdf/index.html) |
 | **本地图片压缩器** | 12 张照片批量压缩，画质/边长可调，一键打包下载 | [打开](https://dtn118.github.io/daily-tool/t/2026-12-08-imgpress/index.html) |
 | **批量加水印** | 文字水印，字号/颜色/透明度/九宫格/平铺，批量导出 zip | [打开](https://dtn118.github.io/daily-tool/t/2026-12-09-watermark/index.html) |
 
